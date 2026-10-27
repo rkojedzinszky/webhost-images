@@ -26,11 +26,31 @@ sed -i \
 	-e "/^LoadModule mpm_/s/^/#/" \
 	/etc/apache2/httpd.conf
 
-# tune php upload max size
-sed -i \
-	-e "/^upload_max_filesize /s/=.*/= 20M/" \
-	-e "/^post_max_size /s/=.*/= 32M/" \
-	/etc/${php}/php.ini
+# configure PHP settings from environment
+php_ini="/etc/${php}/php.ini"
+set_php_ini_setting() {
+	setting=$1
+	setting_pattern=$(printf '%s\n' "$setting" | sed 's/[.]/\\./g')
+	env_name=$(printf 'PHP_%s\n' "$setting" | tr '[:lower:]' '[:upper:]' | tr '.' '_')
+
+	if ! grep -Eq "^[;[:space:]]*${setting_pattern}[[:space:]]*=" "$php_ini"; then
+		echo "PHP setting ${setting} not found in ${php_ini}" >&2
+		return 1
+	fi
+
+	sed -i -E \
+		-e "s|^[;[:space:]]*${setting_pattern}[[:space:]]*=.*|${setting} = \${${env_name}}|" \
+		"$php_ini"
+}
+
+set_php_ini_setting post_max_size
+set_php_ini_setting upload_max_filesize
+set_php_ini_setting max_execution_time
+set_php_ini_setting max_input_time
+set_php_ini_setting max_input_vars
+set_php_ini_setting memory_limit
+set_php_ini_setting default_socket_timeout
+set_php_ini_setting date.timezone
 
 # create php-fpm
 cat > /usr/local/bin/php-fpm <<EOF
