@@ -5,7 +5,7 @@ set -e
 apk --no-cache upgrade
 
 apk --no-cache add apache2 wget curl tar vim nano zip sqlite \
-	postgresql16-client mysql-client
+	postgresql19-client mysql-client
 
 # Move whole /var/www to /usr/www
 mv /var/www /usr/www
