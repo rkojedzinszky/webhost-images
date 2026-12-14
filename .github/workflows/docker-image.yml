@@ -1,11 +1,6 @@
 name: Docker Image CI
 
 on:
-  push:
-    branches:
-      - master
-    tags:
-      - "*.*.*"
   schedule:
     - cron: "5 0 * * 0"
 
@@ -17,31 +12,28 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      packages: write
 
     strategy:
       matrix:
         include:
           - image: static
-            base: alpine:3.23
+            base: alpine:3.25
             target: static
 
-          - image: php82
-            base: alpine:3.22
-            target: php
-            phpversion: "82"
-
           - image: php83
-            base: alpine:3.24
+            base: alpine:3.25
             target: php
             phpversion: "83"
 
           - image: php84
-            base: alpine:3.24
+            base: alpine:3.25
             target: php
             phpversion: "84"
 
           - image: php85
-            base: alpine:3.24
+            base: alpine:3.25
             target: php
             phpversion: "85"
 
@@ -91,3 +83,68 @@ jobs:
             PHPVERSION=${{ matrix.phpversion }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+
+  update-readme:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Update PHP image information
+        run: |
+          BUILD_DATE="$(date +%Y%m%d)"
+          export BUILD_DATE
+          python3 <<'PY'
+          import os
+          import re
+          import textwrap
+
+          repository = os.environ["GITHUB_REPOSITORY"].lower()
+          registry = "ghcr.io"
+          date = os.environ["BUILD_DATE"]
+          display_date = f"{date[:4]}-{date[4:6]}-{date[6:]}"
+
+          section = textwrap.dedent(f"""\
+          ## PHP versions
+
+          As of {display_date}:
+
+          | PHP version | Status | Latest full image path |
+          | --- | --- | --- |
+          | 8.3 | Built | `{registry}/{repository}/php83:{date}` |
+          | 8.4 | Built | `{registry}/{repository}/php84:{date}` |
+          | 8.5 | Built | `{registry}/{repository}/php85:{date}` |
+          | 8.2 | Soon end of life; no longer built | `{registry}/{repository}/php82:20261213` |
+          """)
+
+          with open("README.md", "r", encoding="utf-8") as readme:
+              content = readme.read()
+
+          content, count = re.subn(
+              r"^## PHP versions\n.*?(?=^## )",
+              section + "\n",
+              content,
+              count=1,
+              flags=re.MULTILINE | re.DOTALL,
+          )
+          if count != 1:
+              raise RuntimeError("Could not find the PHP versions README section")
+
+          with open("README.md", "w", encoding="utf-8") as readme:
+              readme.write(content)
+          PY
+
+      - name: Commit README update
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add README.md
+          if ! git diff --cached --quiet; then
+            git diff --cached -- README.md
+            git commit -m "docs: update PHP image versions"
+            git push
+          fi
