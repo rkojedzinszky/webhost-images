@@ -10,9 +10,9 @@ As of 2026-12-14:
 
 | PHP version | Status | Latest full image path |
 | --- | --- | --- |
-| 8.3 | Built | `ghcr.io/rkojedzinszky/webhost-images/php83:20261213` |
-| 8.4 | Built | `ghcr.io/rkojedzinszky/webhost-images/php84:20261213` |
-| 8.5 | Built | `ghcr.io/rkojedzinszky/webhost-images/php85:20261213` |
+| 8.3 | Built | `ghcr.io/rkojedzinszky/webhost-images/php83:20261214` |
+| 8.4 | Built | `ghcr.io/rkojedzinszky/webhost-images/php84:20261214` |
+| 8.5 | Built | `ghcr.io/rkojedzinszky/webhost-images/php85:20261214` |
 | 8.2 | Soon end of life; no longer built | `ghcr.io/rkojedzinszky/webhost-images/php82:20261213` |
 
 ## Apache+PHP-FPM
