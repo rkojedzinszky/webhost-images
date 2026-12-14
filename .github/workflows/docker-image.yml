@@ -10,7 +10,63 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
-  build:
+  build-static:
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+
+      - name: Setup qemu
+        uses: docker/setup-qemu-action@v2
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Login to registry
+        uses: docker/login-action@v2
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Setup additional tags
+        id: tags
+        run: |
+          echo "DATE=$(date +%Y%m%d)" >> $GITHUB_OUTPUT
+
+      - name: Extract metadata (tags, labels) for Docker
+        id: meta
+        uses: docker/metadata-action@v4
+        with:
+          images: ${{ env.REGISTRY }}/${{ github.repository }}/static
+          tags: |
+            type=semver,pattern={{major}}.{{minor}}.{{patch}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
+            type=raw,value=${{ steps.tags.outputs.DATE }}
+            # set latest tag for default branch
+            type=raw,value=latest,enable={{is_default_branch}}
+
+      - name: Build and publish
+        uses: docker/build-push-action@v3
+        with:
+          platforms: linux/amd64, linux/arm64/v8
+          push: true
+          build-args: |
+            BASE=alpine:3.25
+          target: static
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: |
+            type=gha,scope=webhost-static
+          cache-to: |
+            type=gha,scope=webhost-static,mode=max
+
+  build-php:
+    needs: build-static
     runs-on: ubuntu-latest
     permissions:
       packages: write
@@ -18,23 +74,16 @@ jobs:
     strategy:
       matrix:
         include:
-          - image: static
-            base: alpine:3.25
-            target: static
-
           - image: php83
             base: alpine:3.25
-            target: php
             phpversion: "83"
 
           - image: php84
             base: alpine:3.25
-            target: php
             phpversion: "84"
 
           - image: php85
             base: alpine:3.25
-            target: php
             phpversion: "85"
 
     steps:
@@ -77,15 +126,20 @@ jobs:
         with:
           platforms: linux/amd64, linux/arm64/v8
           push: true
-          target: ${{ matrix.target }}
+          target: php
           build-args: |
             BASE=${{ matrix.base }}
             PHPVERSION=${{ matrix.phpversion }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          cache-from: |
+            type=gha,scope=webhost-static
+            type=gha,scope=webhost-${{ matrix.image }}
+          cache-to: |
+            type=gha,scope=webhost-${{ matrix.image }},mode=max
 
   update-readme:
-    needs: build
+    needs: build-php
     runs-on: ubuntu-latest
     permissions:
       contents: write
