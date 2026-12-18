@@ -6,13 +6,13 @@ For web images the to-be server content should be placed under /var/www/html.
 
 ## PHP versions
 
-As of 2026-12-14:
+As of 2026-12-18:
 
 | PHP version | Status | Latest full image path |
 | --- | --- | --- |
-| 8.3 | Built | `ghcr.io/rkojedzinszky/webhost-images/php83:20261214` |
-| 8.4 | Built | `ghcr.io/rkojedzinszky/webhost-images/php84:20261214` |
-| 8.5 | Built | `ghcr.io/rkojedzinszky/webhost-images/php85:20261214` |
+| 8.3 | Built | `ghcr.io/rkojedzinszky/webhost-images/php83:20261218` |
+| 8.4 | Built | `ghcr.io/rkojedzinszky/webhost-images/php84:20261218` |
+| 8.5 | Built | `ghcr.io/rkojedzinszky/webhost-images/php85:20261218` |
 | 8.2 | Soon end of life; no longer built | `ghcr.io/rkojedzinszky/webhost-images/php82:20261213` |
 
 ## Apache+PHP-FPM
